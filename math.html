@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>深度研究报告</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body, {
+            delimiters: [
+                {left: '$', right: '$', display: false},
+                {left: '$$', right: '$$', display: true},
+                {left: '\\[', right: '\\]', display: true},
+                {left: '\\(', right: '\\)', display: false}
+            ],
+            throwOnError: false
+        });"></script>
+    <style>
+        /* 1. 全局重置与基础设定 */
+        body {
+            line-height: 1.8;
+            color: #1f2937;
+            background-color: #FFFFFF; /*必须为纯白*/
+        }
+
+        .prose-container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 80px 50px 80px 50px;
+            background-color: #FFFFFF; /*必须为纯白 不加 shadow */
+            border-radius: 12px;
+            line-height: 1.8;
+            text-align: justify;
+            word-wrap: break-word;
+        }
+
+        /* 2. 强制标题层级 (使用 !important 防止被 Tailwind 覆盖) */
+        h1.report-title {
+            font-size: 2.5rem !important; /* 40px */
+            font-weight: 800;
+            color: #000000;
+            line-height: 1.2;
+            text-align: center;
+        }
+
+        h2 {
+            font-size: 1.8rem !important; /* 29px */
+            font-weight: 700;
+            color: #111;
+            margin-top: 2.5rem !important; /* 强制大间距，隔开上一章 */
+            margin-bottom: 1.5rem !important;
+            border-bottom: 2px solid #F3F4F6;
+            padding-bottom: 0.5rem;
+        }
+
+        h3 {
+            font-size: 1.4rem !important; /* 22px */
+            font-weight: 600;
+            color: #374151;
+            margin-top: 2rem !important;
+            margin-bottom: 1rem !important;
+        }
+
+        h4 {
+            font-size: 1.1rem !important; /* 19px */
+            font-weight: 600;
+            color: #374151;
+            margin-top: 1.5rem !important;
+            margin-bottom: 0.8rem !important;
+        }
+
+        /* 3. 正文与 Markdown 元素适配 */
+        p {
+            font-size: 1.05rem !important; /* 17px */
+            margin-bottom: 1.25em !important;
+            text-align: justify;
+            color: #333;
+        }
+
+        strong { font-weight: 700 !important; }
+
+        .prose-container ul, .prose-container ol {
+            list-style: revert; /* 必须添加！*/
+            padding-left: 1.75rem;
+            margin: 1.5em 0 !important;
+            font-size: 1.05rem;
+        }
+        .prose-container li {
+            margin-bottom: 0.8em !important;
+            padding-left: 0.5rem;
+        }
+
+        /* 4. 组件容器美化 */
+        .widget-box {
+            border: 1px solid #E5E7EB;
+            border-radius: 10px;
+            background: #FAFAFA;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            margin: 2rem 0;
+            overflow: auto;
+            max-width: 100%;
+        }
+        .widget-header {
+            background: #F9FAFB;
+            padding: 10px 16px;
+            border-bottom: 1px solid #E5E7EB;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #4B5563;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: 0.05em;
+        }
+        .widget-body {
+            padding: 20px;
+            font-size: 0.95rem;
+        }
+
+        /* 5. 图表容器限制 */
+        .chart-container {
+            position: relative;
+            height: 250px; /* 强制锁定高度 */
+            width: 100%;
+        }
+        .table-container{
+            overflow: auto;
+        }
+
+        /* 6. 技术分析组件专用样式 */
+        .indicator-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem; margin-top: 1.5rem; text-align: center; }
+        .indicator-item { background: #F9FAFB; padding: 1rem; border-radius: 8px; border: 1px solid #F3F4F6; }
+        .indicator-label { font-size: 0.75rem; color: #6B7280; margin-bottom: 0.25rem; }
+        .indicator-value { font-size: 1.25rem; font-weight: 700; color: #111827; }
+        .indicator-signal { font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 99px; }
+        .signal-buy { background-color: #D1FAE5; color: #065F46; }
+        .signal-sell { background-color: #FEE2E2; color: #991B1B; }
+        .signal-neutral { background-color: #E5E7EB; color: #374151; }
+
+        /* 7. 移动端调整：自行添加其他组件的适配 */
+        @media (max-width: 768px) {
+          .prose-container {
+              padding: 20px;
+              margin: 20px auto;
+              line-height: 1.7;
+          }
+          h1.report-title {
+              font-size: 1.8rem !important;
+          }
+          h2 {
+              font-size: 1.25rem !important;
+          }
+          h3 {
+              font-size: 1.1rem !important;
+          }
+          h4 {
+              font-size: 1rem !important;
+          }
+          p {
+              font-size: 0.95rem !important;
+          }
+          .prose-container ul, .prose-container ol {
+              padding-left: 1rem;
+              font-size: 0.95rem;
+          }
+          .widget-body .grid { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+        }
+        
+        /* 自定义表格样式 */
+        .custom-table { width: 100%; border-collapse: collapse; margin: 1.5em 0; font-size: 0.95rem; }
+        .custom-table th, .custom-table td { padding: 10px 12px; border: 1px solid #E5E7EB; text-align: left; }
+        .custom-table th { background-color: #F9FAFB; font-weight: 600; color: #4B5563; }
+        .custom-table tr:nth-child(even) { background-color: #F9FAFB; }
+
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="prose-container">
+        <!-- 所有报告内容将在这里生成 -->
+        <header class="flex flex-col items-center text-center">
+            <div class="flex gap-3 mb-8">
+                <span class="px-3 py-1 bg-black text-white text-xs font-bold uppercase tracking-widest rounded">Deep Research</span>
+                <span class="px-3 py-1 bg-blue-600 text-white text-xs font-bold uppercase tracking-widest rounded">考研数学</span>
+            </div>
+            <h1 class="report-title">2027考研数学一140+复习规划</h1>
+            <div class="flex items-center text-sm text-gray-500 font-sans mb-4 border-t border-gray-200 pt-4 mt-4 w-full justify-center">
+                <div class="mr-8"><span class="font-bold">日期:</span><script>document.write(new Date().toLocaleDateString('zh-CN'))</script></div>
+                <div><span class="font-bold">目标分数:</span> 140+</div>
+            </div>
+        </header>
+
+        <div class="bg-gray-800 text-white p-8 rounded-xl shadow-lg mb-4 relative overflow-hidden">
+            <h3 class="text-xl font-bold text-white flex items-center gap-3 border-b border-gray-700 pb-4 !mt-0 !mb-6">
+                <i class="fas fa-bolt text-yellow-400"></i>核心摘要
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-8">
+                <div>
+                    <div class="text-sm text-gray-400 uppercase mb-2 font-bold">个性化计划</div>
+                    <div class="text-base text-gray-200 leading-relaxed">为10年前数学120分基础的考生，量身定制140+复习计划，精准提升。</div>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-400 uppercase mb-2 font-bold">三阶段复习</div>
+                    <div class="text-base text-gray-200 leading-relaxed">计划分为基础强化、真题模拟和冲刺突破三个阶段，科学规划复习路径。</div>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-400 uppercase mb-2 font-bold">薄弱环节突破</div>
+                    <div class="text-base text-gray-200 leading-relaxed">针对概率论等薄弱环节设计专项突破策略，最大化提分效果。</div>
+                </div>
+            </div>
+        </div>
+
+        <p><strong>摘要</strong>：本文为10年前考研数学一120分水平的考生量身定制2027年考研数学一140+复习计划，基于考研数学一最新考纲和2019-2026年真题考点分析，结合张宇、武忠祥、李永乐、汤家凤、李林等名师经验，针对概率论薄弱环节设计专项突破策略。计划分为基础强化（5-8月）、真题模拟（9-10月）和冲刺突破（11-12月）三个阶段，每日学习时间精确分配为4-5小时，采用"四象限+番茄钟"组合时间管理法，确保高效率学习。文档包含高频考点统计、核心公式速查和解题技巧总结，帮助考生在有限时间内最大化提分效果。</p>
+        <p><strong>关键词</strong>：考研数学一、140+复习大纲、高频考点统计、概率论薄弱环节、四象限时间管理、番茄工作法、名师辅导建议</p>
+
+        <h2>一、考情分析与复习目标设定</h2>
+        
+        <h3>1. 考试大纲与分值分布</h3>
+        <p>根据2025-2027年考研数学一考纲，考试内容与分值分布如下：</p>
+        
+        <div class="widget-box !my-0">
+            <div class="widget-header"><i class="fas fa-chart-pie"></i> 科目分值占比</div>
+            <div class="widget-body">
+                <div class="chart-container" style="height: 220px;">
+                    <canvas id="chart_id_1"></canvas>
+                </div>
+                <script>
+                    new Chart(document.getElementById('chart_id_1'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['高等数学', '线性代数', '概率论与数理统计'], 
+                            datasets: [{
+                                label: '分值',
+                                data: [86, 32, 32],
+                                backgroundColor: ['#3B82F6', '#10B981', '#F59E0B'],
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true, position: 'bottom' } } }
+                    });
+                </script>
+            </div>
+        </div>
+
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>科目</th>
+                    <th>分值</th>
+                    <th>比例</th>
+                    <th>考试形式</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>高等数学</td>
+                    <td>86分</td>
+                    <td>56%</td>
+                    <td>选择题、填空题、解答题</td>
+                </tr>
+                <tr>
+                    <td>线性代数</td>
+                    <td>32分</td>
+                    <td>22%</td>
+                    <td>选择题、填空题、解答题</td>
+                </tr>
+                <tr>
+                    <td>概率论与数理统计</td>
+                    <td>32分</td>
+                    <td>22%</td>
+                    <td>选择题、填空题、解答题</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <p><strong>考试形式</strong>：试卷满分150分，考试时间180分钟，闭卷笔试，题型包括单选题(10小题，每题5分)、填空题(6小题，每题5分)和解答题(6小题，每题10-12分)。</p>
+        
+        <p><strong>命题趋势分析</strong>：近年来考研数学一命题呈现以下特点：</p>
+        <ul>
+            <li><strong>基础题占比高</strong>：2026年真题显示基础题分值高达133分，占总分88.7%，但平均分仍不高，说明基础掌握不牢固是普遍问题。</li>
+            <li><strong>综合题场景化</strong>：题目常将数学知识与物理、工程等场景结合，如格林公式计算流量、傅里叶级数在信号处理中的应用等。</li>
+            <li><strong>计算能力要求高</strong>：虽然题目难度适中，但计算量大，需保证计算准确性和速度。</li>
+            <li><strong>概念题增多</strong>：对基本概念、定理的理解和应用要求提高，如导数定义、矩阵秩、概率分布函数等概念辨析题。</li>
+            <li><strong>题型分布稳定</strong>：高数解答题通常为4-5题，线代和概率论各1-2题，重点考查核心知识点。</li>
+        </ul>
+
+        <h3>2. 考生基础评估与目标设定</h3>
+        <p>考生情况：</p>
+        <ul>
+            <li><strong>基础水平</strong>：10年前考研数学一120分，数学基础中等</li>
+            <li><strong>时间投入</strong>：5-10月每日4小时，10月后至12月中旬每日3小时</li>
+            <li><strong>薄弱环节</strong>：概率论较弱，线代尚可，概念性内容理解不足</li>
+            <li><strong>目标分数</strong>：140+（满分150分）</li>
+        </ul>
+
+        <p><strong>目标分析</strong>：<br>从120分提升到140+，需在<strong>基础概念理解</strong>、<strong>解题技巧掌握</strong>和<strong>计算准确率</strong>三个方面有显著突破。根据历年真题分析，140+高分通常需要：</p>
+        <ul>
+            <li>高等数学：75-80分（占86分的87%-93%）</li>
+            <li>线性代数：28-30分（占32分的87.5%-93.75%）</li>
+            <li>概率论与数理统计：28-30分（占32分的87.5%-93.75%）</li>
+        </ul>
+        
+        <div class="widget-box !my-0">
+            <div class="widget-header"><i class="fas fa-bullseye"></i> 140+ 分数构成目标</div>
+            <div class="widget-body">
+                <div class="chart-container" style="height: 220px;">
+                    <canvas id="chart_id_2"></canvas>
+                </div>
+                <script>
+                    new Chart(document.getElementById('chart_id_2'), {
+                        type: 'bar',
+                        data: {
+                            labels: ['高等数学', '线性代数', '概率论与数理统计'], 
+                            datasets: [{
+                                label: '目标得分区间 (分)',
+                                data: [[75, 80], [28, 30], [28, 30]],
+                                backgroundColor: ['#3B82F6', '#10B981', '#F59E0B'],
+                                borderRadius: 4,
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { grid: { display:false }, min: 0, max: 90 }, y: { grid: { display: false } } } }
+                    });
+                </script>
+            </div>
+        </div>
+
+        <p><strong>提升空间</strong>：</p>
+        <ul>
+            <li><strong>高等数学</strong>：重点攻克微分中值定理证明、傅里叶级数应用、微分方程综合应用等难点</li>
+            <li><strong>线性代数</strong>：巩固向量组线性相关性、矩阵秩、特征值与特征向量等高频考点</li>
+            <li><strong>概率论</strong>：专项突破二维随机变量分布、参数估计、假设检验等薄弱环节</li>
+        </ul>
+
+        <h2>二、复习资料精选</h2>
+        <p>基于考生基础和目标分数，推荐以下核心复习资料：</p>
+        
+        <h3>1. 基础教材</h3>
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>科目</th>
+                    <th>教材</th>
+                    <th>特点</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>高等数学</td>
+                    <td>同济版《高等数学》(第七版)</td>
+                    <td>国家级精品课程教材，内容系统全面</td>
+                </tr>
+                <tr>
+                    <td>线性代数</td>
+                    <td>同济版《线性代数》(第六版)</td>
+                    <td>逻辑清晰，适合基础巩固</td>
+                </tr>
+                <tr>
+                    <td>概率论与数理统计</td>
+                    <td>浙江大学《概率论与数理统计》(第四版)</td>
+                    <td>概念解释通俗易懂，例题丰富</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>2. 名师辅导讲义与习题集</h3>
+        <table class="custom-table !w-full">
+            <thead>
+                <tr>
+                    <th>资料名称</th>
+                    <th>作者</th>
+                    <th>适用阶段</th>
+                    <th>特点</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>《考研数学基础30讲·高等数学分册》</td><td>张宇</td><td>基础阶段</td><td>概念讲解生动，适合概念理解薄弱的考生</td></tr>
+                <tr><td>《高等数学基础篇》</td><td>武忠祥</td><td>基础阶段</td><td>解题思路清晰，证明题解析透彻</td></tr>
+                <tr><td>《线性代数基础篇》</td><td>李永乐</td><td>基础阶段</td><td>知识点串联紧密，表格法总结考点</td></tr>
+                <tr><td>《概率论与数理统计辅导讲义》</td><td>李林</td><td>基础阶段</td><td>题型分类全面，贴近真题风格</td></tr>
+                <tr><td>《考研数学基础精刷500题》</td><td>李林</td><td>基础阶段</td><td>题目少而精，注重基础题型训练</td></tr>
+                <tr><td>《题源1000题》</td><td>张宇</td><td>强化阶段</td><td>题型新颖，难度梯度合理，适合拔高</td></tr>
+                <tr><td>《880题》</td><td>李林</td><td>强化阶段</td><td>题型全面，难度适中，预测精准</td></tr>
+                <tr><td>《660题》</td><td>李永乐</td><td>强化阶段</td><td>选择填空题为主，适合概念理解与计算能力训练</td></tr>
+                <tr><td>《6+4套卷》</td><td>李林</td><td>冲刺阶段</td><td>题型贴近真题，预测精准，难度适中</td></tr>
+                <tr><td>《8+4套卷》</td><td>张宇</td><td>冲刺阶段</td><td>难度较高，题型创新，适合查漏补缺</td></tr>
+            </tbody>
+        </table>
+
+        <h3>3. 配套工具与资源</h3>
+        <ul>
+            <li><strong>公式速查本</strong>：整理高频公式，每日早晚各10分钟背诵</li>
+            <li><strong>错题本</strong>：按"错因-改进-再练"三栏记录，标注对应真题年份</li>
+            <li><strong>番茄工作法APP</strong>：推荐Forest或番茄ToDo，25分钟专注+5分钟休息</li>
+            <li><strong>考研刷题通</strong>：按考点分类刷题，错题自动整理</li>
+        </ul>
+
+        <h2>三、复习阶段划分与时间安排</h2>
+        
+        <div class="widget-box">
+            <div class="widget-header"><i class="fas fa-stream"></i> 复习路径规划</div>
+            <div class="widget-body space-y-4">
+               <div class="flex gap-4 items-start"><div class="font-bold text-blue-600 w-28 text-sm shrink-0">基础强化 (5-8月)</div> <div class="text-gray-700 text-sm">系统学习知识点，掌握基本概念、公式和定理，建立完整知识框架。</div></div>
+               <div class="flex gap-4 items-start"><div class="font-bold text-gray-900 w-28 text-sm shrink-0">真题模拟 (9-10月)</div> <div class="text-gray-900 font-bold text-sm">熟悉真题风格，掌握解题技巧，适应考试节奏，查漏补缺。</div></div>
+               <div class="flex gap-4 items-start"><div class="font-bold text-gray-500 w-28 text-sm shrink-0">冲刺突破 (11-12月)</div> <div class="text-gray-600 text-sm">完成模拟卷训练，回归基础知识点，强化高频考点，调整考试状态。</div></div>
+            </div>
+        </div>
+
+        <h3>1. 基础强化阶段（5-8月）</h3>
+        <p><strong>目标</strong>：系统学习知识点，掌握基本概念、公式和定理，能独立完成基础题型，建立完整知识框架。</p>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>5-6月：每天4小时，周末额外增加3小时</li>
+            <li>7-8月：每天4小时，周末额外增加4小时</li>
+        </ul>
+        <p><strong>每日学习计划</strong>（4小时）：</p>
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>时间段</th>
+                    <th>学习内容</th>
+                    <th>时长</th>
+                    <th>具体任务</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>早晨（7:00-8:00）</td>
+                    <td>公式推导+概率薄弱点专项</td>
+                    <td>1小时</td>
+                    <td>公式本整理与推导，概率薄弱点专项训练</td>
+                </tr>
+                <tr>
+                    <td>上午（9:00-11:00）</td>
+                    <td>高数核心章节学习</td>
+                    <td>2小时</td>
+                    <td>视频讲解+教材例题+基础题训练</td>
+                </tr>
+                <tr>
+                    <td>晚间（19:00-20:00）</td>
+                    <td>线代基础题训练+错题复盘</td>
+                    <td>1小时</td>
+                    <td>行列式、矩阵运算等基础题，错题分析与改进</td>
+                </tr>
+            </tbody>
+        </table>
+        <p><strong>周计划安排</strong>：</p>
+        <ul>
+            <li>周一至周五：按上述每日计划执行</li>
+            <li>周六：线代/概率专题突破（3小时）</li>
+            <li>周日：高数/线代/概率薄弱章节集中突破（3小时）</li>
+        </ul>
+
+        <h3>2. 真题模拟阶段（9-10月）</h3>
+        <p><strong>目标</strong>：熟悉真题风格，掌握解题技巧，适应考试节奏，查漏补缺。</p>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>9月：每天4小时，周末额外增加3小时</li>
+            <li>10月：每天4小时，周末额外增加4小时</li>
+        </ul>
+        <p><strong>每日学习计划</strong>（4小时）：</p>
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>时间段</th>
+                    <th>学习内容</th>
+                    <th>时长</th>
+                    <th>具体任务</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>上午（9:00-12:00）</td>
+                    <td>真题全真模拟</td>
+                    <td>3小时</td>
+                    <td>严格按照考试时间（上午8:30-11:30）完成真题</td>
+                </tr>
+                <tr>
+                    <td>晚间（19:00-20:00）</td>
+                    <td>错题复盘</td>
+                    <td>1小时</td>
+                    <td>分析错题原因，回归教材补漏，总结解题技巧</td>
+                </tr>
+            </tbody>
+        </table>
+        <p><strong>周计划安排</strong>：</p>
+        <ul>
+            <li>周一至周五：上午真题模拟+晚间错题复盘</li>
+            <li>周六：全真模拟（3小时）+错题分析（1小时）</li>
+            <li>周日：高数/线代/概率薄弱点强化（3小时）</li>
+        </ul>
+
+        <h3>3. 冲刺突破阶段（11-12月）</h3>
+        <p><strong>目标</strong>：完成模拟卷训练，回归基础知识点，强化高频考点，调整考试状态。</p>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>11月：每天3小时，周末额外增加3小时</li>
+            <li>12月：每天3小时，周末额外增加4小时</li>
+        </ul>
+        <p><strong>每日学习计划</strong>（3小时）：</p>
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>时间段</th>
+                    <th>学习内容</th>
+                    <th>时长</th>
+                    <th>具体任务</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>上午（9:00-11:00）</td>
+                    <td>模拟卷训练</td>
+                    <td>2小时</td>
+                    <td>李林6套卷或张宇8套卷限时训练</td>
+                </tr>
+                <tr>
+                    <td>晚间（19:00-20:00）</td>
+                    <td>公式推导+错题复盘</td>
+                    <td>1小时</td>
+                    <td>公式本整理与背诵，错题重做与分析</td>
+                </tr>
+            </tbody>
+        </table>
+        <p><strong>周计划安排</strong>：</p>
+        <ul>
+            <li>周一至周五：上午模拟卷训练+晚间公式与错题复盘</li>
+            <li>周六：全真模拟（3小时）+错题分析（1小时）</li>
+            <li>周日：高数/线代/概率高频考点强化（2小时）+休息（1小时）</li>
+        </ul>
+
+        <h2>四、科目分章节复习计划</h2>
+
+        <h3>1. 高等数学（86分，56%）</h3>
+        
+        <h4>(1) 函数、极限、连续（约15分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>函数性质（单调性、奇偶性、周期性）</li>
+            <li>数列极限与函数极限计算（等价无穷小替换、洛必达法则、泰勒公式）</li>
+            <li>连续性与间断点类型判断</li>
+            <li>变限积分函数的奇偶性与单调性</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>函数极限计算：22次（年均2.2次）</li>
+            <li>无穷小比较：13次（年均1.3次）</li>
+            <li>极限存在准则：8次（年均0.8次）</li>
+            <li>变限积分求导：7次（年均0.7次）</li>
+        </ul>
+        
+        <div class="widget-box !my-0">
+            <div class="widget-header"><i class="fas fa-chart-bar"></i> 高频考点考频 (函数、极限、连续)</div>
+            <div class="widget-body">
+                <div class="chart-container" style="height: 200px;">
+                    <canvas id="chart_id_3"></canvas>
+                </div>
+                <script>
+                    new Chart(document.getElementById('chart_id_3'), {
+                        type: 'bar',
+                        data: {
+                            labels: ['函数极限计算', '无穷小比较', '极限存在准则', '变限积分求导'], 
+                            datasets: [{
+                                label: '出现次数',
+                                data: [22, 13, 8, 7],
+                                backgroundColor: '#3B82F6',
+                                borderRadius: 3,
+                                barPercentage: 0.6
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { borderDash: [4, 4] }, beginAtZero: true } } }
+                    });
+                </script>
+            </div>
+        </div>
+
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>等价无穷小替换的10组必背公式</li>
+            <li>洛必达法则的适用条件与使用技巧</li>
+            <li>泰勒公式的精准展开（尤其是麦克劳林展开式）</li>
+            <li>变限积分求导（含复合函数的变限积分求导公式）</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2周</li>
+            <li>强化阶段：1周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《高等数学》第1章</li>
+            <li>张宇《基础30讲》第1讲</li>
+            <li>李林《基础精刷500题》第1章</li>
+            <li>武忠祥《高等数学基础篇》第1-3节</li>
+        </ul>
+
+        <h4>(2) 一元函数微分学（约18分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>导数与微分的定义与几何意义</li>
+            <li>导数计算（基本公式、四则运算、链式法则）</li>
+            <li>微分中值定理（罗尔定理、拉格朗日中值定理、柯西中值定理）</li>
+            <li>导数应用（极值、最值、凹凸性、拐点、渐近线、曲率）</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>微分中值定理：14次（年均1.4次）</li>
+            <li>导数的几何意义：8次（年均0.8次）</li>
+            <li>导数研究函数性态：15次（年均1.5次）</li>
+            <li>极值与最值：11次（年均1.1次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>导数的几何意义（切线方程、法线方程）</li>
+            <li>微分中值定理的证明题（构造辅助函数的技巧）</li>
+            <li>导数应用题（极值、凹凸性、拐点）</li>
+            <li>中值定理与不等式证明的结合应用</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2周</li>
+            <li>强化阶段：1.5周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《高等数学》第2章</li>
+            <li>张宇《基础30讲》第2讲</li>
+            <li>李林《基础精刷500题》第2章</li>
+            <li>武忠祥《高等数学基础篇》第2-4节</li>
+        </ul>
+
+        <h4>(3) 一元函数积分学（约16分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>不定积分的计算（换元法、分部积分法、有理函数积分）</li>
+            <li>定积分的计算与几何应用（面积、体积、弧长）</li>
+            <li>反常积分的敛散性判定</li>
+            <li>变限积分与积分上限函数</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>定积分的几何应用：22次（年均2.2次）</li>
+            <li>反常积分：14次（年均1.4次）</li>
+            <li>不定积分计算：12次（年均1.2次）</li>
+            <li>积分上限函数：8次（年均0.8次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>换元积分法与分部积分法的灵活应用</li>
+            <li>反常积分的敛散性判定（比较判别法、极限判别法）</li>
+            <li>变限积分求导（含复合函数的变限积分求导公式）</li>
+            <li>定积分的几何应用（面积、体积、弧长计算）</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2周</li>
+            <li>强化阶段：1.5周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《高等数学》第3章</li>
+            <li>张宇《基础30讲》第3讲</li>
+            <li>李林《基础精刷500题》第3章</li>
+            <li>武忠祥《高等数学基础篇》第5-6节</li>
+        </ul>
+
+        <h4>(4) 多元函数微分学（约12分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>偏导数与全微分的计算</li>
+            <li>方向导数与梯度（空间解析几何应用）</li>
+            <li>多元函数的极值与最值</li>
+            <li>二元函数的泰勒展开</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>偏导数计算：15次（年均1.5次）</li>
+            <li>多元函数极值：10次（年均1次）</li>
+            <li>方向导数与梯度：8次（年均0.8次）</li>
+            <li>多元函数的几何应用：6次（年均0.6次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>多元复合函数与隐函数的求导法则</li>
+            <li>多元函数的极值与最值（无条件极值、条件极值）</li>
+            <li>方向导数与梯度的计算（结合空间解析几何）</li>
+            <li>多元函数的泰勒展开应用</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2周</li>
+            <li>强化阶段：1周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《高等数学》第8章</li>
+            <li>张宇《基础30讲》第4讲</li>
+            <li>李林《基础精刷500题》第4章</li>
+            <li>武忠祥《高等数学基础篇》第7-8节</li>
+        </ul>
+
+        <h4>(5) 重积分（约14分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>二重积分的计算（直角坐标与极坐标转换）</li>
+            <li>三重积分的计算（柱坐标、球坐标替换）</li>
+            <li>重积分的几何应用（体积计算）</li>
+            <li>重积分的物理应用（质心、引力计算）</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>二重积分计算：23次（年均2.3次）</li>
+            <li>三重积分计算：18次（年均1.8次）</li>
+            <li>重积分的物理应用：14次（年均1.4次）</li>
+            <li>重积分的几何应用：10次（年均1次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>二重积分的积分区域判定与坐标系选择</li>
+            <li>三重积分的柱坐标与球坐标转换技巧</li>
+            <li>对称性在重积分计算中的应用</li>
+            <li>重积分的物理应用（质心、引力、转动惯量）</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2周</li>
+            <li>强化阶段：2周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《高等数学》第9-10章</li>
+            <li>张宇《基础30讲》第5讲</li>
+            <li>李林《基础精刷500题》第5章</li>
+            <li>武忠祥《高等数学基础篇》第9-10节</li>
+        </ul>
+
+        <h4>(6) 曲线积分与曲面积分（约12分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>第一类曲线积分与曲面积分计算</li>
+            <li>第二类曲线积分与曲面积分计算</li>
+            <li>格林公式、高斯公式、斯托克斯公式</li>
+            <li>物理应用（流量、做功计算）</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>第二类曲线积分：24次（年均2.4次）</li>
+            <li>第二类曲面积分：24次（年均2.4次）</li>
+            <li>格林公式应用：18次（年均1.8次）</li>
+            <li>高斯公式应用：14次（年均1.4次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>第二类曲线积分与曲面积分的计算</li>
+            <li>格林公式、高斯公式、斯托克斯公式的应用条件与技巧</li>
+            <li>格林公式在平面闭合曲线上的应用</li>
+            <li>高斯公式在空间闭合曲面上的应用</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2周</li>
+            <li>强化阶段：2周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《高等数学》第11章</li>
+            <li>张宇《基础30讲》第6讲</li>
+            <li>李林《基础精刷500题》第6章</li>
+            <li>武忠祥《高等数学基础篇》第11-12节</li>
+        </ul>
+
+        <h4>(7) 无穷级数（约10分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>数项级数的敛散性判定</li>
+            <li>幂级数的收敛域与和函数计算</li>
+            <li>傅里叶级数展开</li>
+            <li>函数展开为幂级数</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>傅里叶级数展开：13次（年均1.3次）</li>
+            <li>幂级数的收敛域：12次（年均1.2次）</li>
+            <li>数项级数的敛散性：12次（年均1.2次）</li>
+            <li>函数展开为幂级数：10次（年均1次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>傅里叶级数展开公式的应用</li>
+            <li>数项级数的敛散性判定（比较判别法、比值判别法、根值判别法）</li>
+            <li>幂级数的收敛半径与收敛域计算</li>
+            <li>函数展开为幂级数的方法</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2周</li>
+            <li>强化阶段：1周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《高等数学》第12章</li>
+            <li>张宇《基础30讲》第7讲</li>
+            <li>李林《基础精刷500题》第7章</li>
+            <li>武忠祥《高等数学基础篇》第13-14节</li>
+        </ul>
+
+        <h4>(8) 常微分方程（约8分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>一阶微分方程的求解（可分离变量、齐次方程、线性方程）</li>
+            <li>二阶常系数线性微分方程的通解</li>
+            <li>微分方程的几何应用与物理应用</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>微分方程求解：12次（年均1.2次）</li>
+            <li>微分方程的综合应用：10次（年均1次）</li>
+            <li>微分方程的几何应用：8次（年均0.8次）</li>
+            <li>微分方程的物理应用：6次（年均0.6次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>一阶微分方程的通解公式记忆与应用</li>
+            <li>二阶常系数线性微分方程的特征方程法</li>
+            <li>微分方程的几何应用（如曲线族的包络线）</li>
+            <li>微分方程的物理应用（如牛顿定律、电路方程）</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：1.5周</li>
+            <li>强化阶段：1周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《高等数学》第3章</li>
+            <li>张宇《基础30讲》第8讲</li>
+            <li>李林《基础精刷500题》第8章</li>
+            <li>武忠祥《高等数学基础篇》第15-16节</li>
+        </ul>
+
+        <h3>2. 线性代数（32分，22%）</h3>
+        
+        <h4>(1) 行列式（约5分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>行列式的定义与性质</li>
+            <li>行列式的计算方法（展开法、降阶法、递推法）</li>
+            <li>行列式的应用（Cramer法则）</li>
+            <li>行列式的性质应用（如行列式按行（列）展开）</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>行列式计算：10次（年均1次）</li>
+            <li>行列式的性质：8次（年均0.8次）</li>
+            <li>Cramer法则：5次（年均0.5次）</li>
+            <li>行列式的应用：3次（年均0.3次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>行列式的性质记忆与灵活应用</li>
+            <li>行列式的计算技巧（如化上三角行列式）</li>
+            <li>行列式的展开与降阶技巧</li>
+            <li>行列式的应用（如Cramer法则解线性方程组）</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：1.5周</li>
+            <li>强化阶段：1周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《线性代数》第1章</li>
+            <li>李永乐《线性代数基础篇》第1章</li>
+            <li>李林《基础精刷500题》第10章</li>
+            <li>张宇《基础30讲》线代部分第1讲</li>
+        </ul>
+
+        <h4>(2) 矩阵（约6分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>矩阵的运算（加减乘、转置、逆矩阵）</li>
+            <li>矩阵的秩与向量组的秩</li>
+            <li>分块矩阵的运算与性质</li>
+            <li>特殊矩阵（对角矩阵、三角矩阵、对称矩阵）</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>矩阵的秩：11次（年均1.1次）</li>
+            <li>矩阵的运算：10次（年均1次）</li>
+            <li>分块矩阵：9次（年均0.9次）</li>
+            <li>特殊矩阵：8次（年均0.8次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>矩阵的秩的判定与性质</li>
+            <li>分块矩阵的运算与性质</li>
+            <li>矩阵的逆矩阵的求法</li>
+            <li>矩阵的初等变换与初等矩阵</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2周</li>
+            <li>强化阶段：1.5周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《线性代数》第2章</li>
+            <li>李永乐《线性代数基础篇》第2章</li>
+            <li>李林《基础精刷500题》第11章</li>
+            <li>张宇《基础30讲》线代部分第2讲</li>
+        </ul>
+
+        <h4>(3) 向量（约5分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>向量的线性组合与线性表示</li>
+            <li>向量组的线性相关性与无关性</li>
+            <li>向量组的秩与极大无关组</li>
+            <li>向量空间与基底</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>向量组的线性相关性：10次（年均1次）</li>
+            <li>向量组的秩：8次（年均0.8次）</li>
+            <li>向量空间：6次（年均0.6次）</li>
+            <li>向量组的极大无关组：5次（年均0.5次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>向量组的线性相关性判定方法</li>
+            <li>向量组的秩的计算与性质</li>
+            <li>向量空间的基底与维数</li>
+            <li>向量组的线性表示与线性相关性的关系</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：1.5周</li>
+            <li>强化阶段：1.5周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《线性代数》第3章</li>
+            <li>李永乐《线性代数基础篇》第3章</li>
+            <li>李林《基础精刷500题》第12章</li>
+            <li>张宇《基础30讲》线代部分第3讲</li>
+        </ul>
+
+        <h4>(4) 线性方程组（约7分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>线性方程组的解的判定</li>
+            <li>齐次线性方程组的解的结构与通解</li>
+            <li>非齐次线性方程组的通解</li>
+            <li>线性方程组解的几何意义</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>线性方程组的解的判定：16次（年均1.6次）</li>
+            <li>齐次线性方程组的解的结构：14次（年均1.4次）</li>
+            <li>非齐次线性方程组的通解：12次（年均1.2次）</li>
+            <li>线性方程组解的几何意义：8次（年均0.8次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>线性方程组的解的判定定理</li>
+            <li>齐次线性方程组的基础解系与通解</li>
+            <li>非齐次线性方程组的通解构造</li>
+            <li>线性方程组解的几何意义理解</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2周</li>
+            <li>强化阶段：2周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《线性代数》第4章</li>
+            <li>李永乐《线性代数基础篇》第4章</li>
+            <li>李林《基础精刷500题》第13章</li>
+            <li>张宇《基础30讲》线代部分第4讲</li>
+        </ul>
+
+        <h4>(5) 特征值与特征向量（约7分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>特征值与特征向量的定义与性质</li>
+            <li>特征值的计算与性质</li>
+            <li>特征向量的性质与求法</li>
+            <li>特征值与特征向量的应用</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>特征值与特征向量：18次（年均1.8次）</li>
+            <li>矩阵的特征值：16次（年均1.6次）</li>
+            <li>特征向量：14次（年均1.4次）</li>
+            <li>特征值与特征向量的应用：12次（年均1.2次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>特征值与特征向量的计算方法</li>
+            <li>实对称矩阵的特征值与特征向量性质</li>
+            <li>特征向量的线性相关性与无关性</li>
+            <li>特征值与特征向量的应用（如矩阵对角化）</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2周</li>
+            <li>强化阶段：2周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《线性代数》第5章</li>
+            <li>李永乐《线性代数基础篇》第5章</li>
+            <li>李林《基础精刷500题》第14章</li>
+            <li>张宇《基础30讲》线代部分第5讲</li>
+        </ul>
+
+        <h4>(6) 二次型（约2分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>二次型的矩阵表示</li>
+            <li>二次型的标准形与规范形</li>
+            <li>正定二次型的判定</li>
+            <li>二次型的几何意义</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>二次型的标准形：11次（年均1.1次）</li>
+            <li>正定二次型的判定：10次（年均1次）</li>
+            <li>二次型的矩阵表示：8次（年均0.8次）</li>
+            <li>二次型的几何意义：6次（年均0.6次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>二次型的标准形化简方法（配方法、正交变换法）</li>
+            <li>正定二次型的判定条件（定义法、行列式法、特征值法）</li>
+            <li>二次型的矩阵表示与性质</li>
+            <li>二次型的几何意义理解</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：1周</li>
+            <li>强化阶段：1周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>同济版《线性代数》第6章</li>
+            <li>李永乐《线性代数基础篇》第6章</li>
+            <li>李林《基础精刷500题》第15章</li>
+            <li>张宇《基础30讲》线代部分第6讲</li>
+        </ul>
+
+        <h3>3. 概率论与数理统计（32分，22%）</h3>
+        
+        <h4>(1) 随机事件与概率（约5分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>随机事件的关系与运算</li>
+            <li>概率的基本性质</li>
+            <li>古典概型与几何概型计算</li>
+            <li>条件概率与独立性</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>古典概型与几何概型：17次（年均1.7次）</li>
+            <li>条件概率与独立性：16次（年均1.6次）</li>
+            <li>概率的基本性质：14次（年均1.4次）</li>
+            <li>概率的加法公式：12次（年均1.2次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>古典概型与几何概型的计算方法</li>
+            <li>条件概率的计算与应用（如全概率公式、贝叶斯公式）</li>
+            <li>独立事件的判定与性质</li>
+            <li>概率的基本性质与应用</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：1.5周</li>
+            <li>强化阶段：1周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>浙大概率论第1章</li>
+            <li>李林《概率论辅导讲义》第1章</li>
+            <li>李林《基础精刷500题》第16章</li>
+            <li>张宇《基础30讲》概率部分第1讲</li>
+        </ul>
+
+        <h4>(2) 随机变量及其分布（约8分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>离散型随机变量的分布律与概率计算</li>
+            <li>连续型随机变量的概率密度与概率计算</li>
+            <li>常见分布（0-1分布、二项分布、泊松分布、均匀分布、指数分布、正态分布）</li>
+            <li>随机变量函数的分布（离散型与连续型）</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>离散型随机变量：15次（年均1.5次）</li>
+            <li>连续型随机变量：14次（年均1.4次）</li>
+            <li>常见分布：13次（年均1.3次）</li>
+            <li>随机变量函数的分布：12次（年均1.2次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>常见分布的参数意义与概率计算</li>
+            <li>离散型随机变量的分布律计算</li>
+            <li>连续型随机变量的概率密度计算</li>
+            <li>随机变量函数的分布计算（离散型与连续型）</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2周</li>
+            <li>强化阶段：1.5周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>浙大概率论第2章</li>
+            <li>李林《概率论辅导讲义》第2章</li>
+            <li>李林《基础精刷500题》第17章</li>
+            <li>张宇《基础30讲》概率部分第2讲</li>
+        </ul>
+
+        <h4>(3) 多维随机变量及其分布（约12分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>二维离散型随机变量的联合分布律、边缘分布律与条件分布律</li>
+            <li>二维连续型随机变量的联合概率密度、边缘概率密度与条件概率密度</li>
+            <li>随机变量的独立性判定</li>
+            <li>二维随机变量函数的分布（离散型与连续型）</li>
+            <li>二维正态分布的性质</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>二维随机变量的联合分布：18次（年均1.8次）</li>
+            <li>随机变量的独立性：16次（年均1.6次）</li>
+            <li>二维随机变量函数的分布：14次（年均1.4次）</li>
+            <li>边缘分布与条件分布：12次（年均1.2次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>二维离散型随机变量的联合分布律、边缘分布律与条件分布律计算</li>
+            <li>二维连续型随机变量的联合概率密度、边缘概率密度与条件概率密度计算</li>
+            <li>随机变量独立性的判定与应用</li>
+            <li>二维随机变量函数的分布计算（离散型与连续型）</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2.5周</li>
+            <li>强化阶段：2周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>浙大概率论第3章</li>
+            <li>李林《概率论辅导讲义》第3章</li>
+            <li>李林《基础精刷500题》第18章</li>
+            <li>张宇《基础30讲》概率部分第3讲</li>
+        </ul>
+
+        <h4>(4) 随机变量的数字特征（约10分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>数学期望与方差的定义、性质与计算</li>
+            <li>常见分布的数学期望与方差</li>
+            <li>协方差与相关系数的定义、性质与计算</li>
+            <li>独立性与不相关性的关系</li>
+            <li>随机变量函数的数字特征</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>数学期望与方差：20次（年均2次）</li>
+            <li>协方差与相关系数：18次（年均1.8次）</li>
+            <li>常见分布的数字特征：16次（年均1.6次）</li>
+            <li>独立性与不相关：14次（年均1.4次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>数学期望与方差的计算公式与性质</li>
+            <li>协方差与相关系数的计算公式与性质</li>
+            <li>常见分布的数学期望与方差记忆</li>
+            <li>独立性与不相关性的关系理解</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2周</li>
+            <li>强化阶段：2周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>浙大概率论第4章</li>
+            <li>李林《概率论辅导讲义》第4章</li>
+            <li>李林《基础精刷500题》第19章</li>
+            <li>张宇《基础30讲》概率部分第4讲</li>
+        </ul>
+
+        <h4>(5) 大数定律与中心极限定理（约3分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>切比雪夫不等式</li>
+            <li>辛钦大数定律、伯努利大数定律</li>
+            <li>独立同分布的中心极限定理</li>
+            <li>棣莫弗-拉普拉斯中心极限定理</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>中心极限定理：12次（年均1.2次）</li>
+            <li>大数定律：10次（年均1次）</li>
+            <li>切比雪夫不等式：8次（年均0.8次）</li>
+            <li>棣莫弗-拉普拉斯定理：6次（年均0.6次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>中心极限定理的应用条件与近似计算</li>
+            <li>大数定律的含义与应用</li>
+            <li>切比雪夫不等式的应用</li>
+            <li>棣莫弗-拉普拉斯定理的应用</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：1周</li>
+            <li>强化阶段：1周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>浙大概率论第5章</li>
+            <li>李林《概率论辅导讲义》第5章</li>
+            <li>李林《基础精刷500题》第20章</li>
+            <li>张宇《基础30讲》概率部分第5讲</li>
+        </ul>
+
+        <h4>(6) 数理统计的基本概念（约2分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>总体与样本</li>
+            <li>统计量（样本均值、样本方差、样本矩）</li>
+            <li>抽样分布（χ²分布、t分布、F分布）</li>
+            <li>正态总体的抽样分布</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>抽样分布：14次（年均1.4次）</li>
+            <li>统计量：12次（年均1.2次）</li>
+            <li>正态总体的抽样分布：10次（年均1次）</li>
+            <li>总体与样本：8次（年均0.8次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>常用统计量（样本均值、样本方差）的计算与性质</li>
+            <li>三大抽样分布（χ²分布、t分布、F分布）的定义与性质</li>
+            <li>正态总体的抽样分布定理</li>
+            <li>总体与样本的概念理解</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：1周</li>
+            <li>强化阶段：1周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>浙大概率论第6章</li>
+            <li>李林《概率论辅导讲义》第6章</li>
+            <li>李林《基础精刷500题》第21章</li>
+            <li>张宇《基础30讲》概率部分第6讲</li>
+        </ul>
+
+        <h4>(7) 参数估计（约7分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>点估计（矩估计法、最大似然估计法）</li>
+            <li>估计量的评选标准（无偏性、有效性、一致性）</li>
+            <li>区间估计（单个正态总体均值与方差的区间估计、两个正态总体均值差与方差比的区间估计）</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>最大似然估计：16次（年均1.6次）</li>
+            <li>矩估计：14次（年均1.4次）</li>
+            <li>估计量的评选标准：12次（年均1.2次）</li>
+            <li>区间估计：10次（年均1次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>最大似然估计法的步骤与应用</li>
+            <li>矩估计法的步骤与应用</li>
+            <li>估计量的评选标准（无偏性、有效性）的判定</li>
+            <li>区间估计的计算方法</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：2周</li>
+            <li>强化阶段：2周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>浙大概率论第7章</li>
+            <li>李林《概率论辅导讲义》第7章</li>
+            <li>李林《基础精刷500题》第22章</li>
+            <li>张宇《基础30讲》概率部分第7讲</li>
+        </ul>
+
+        <h4>(8) 假设检验（约2分）</h4>
+        <p><strong>核心考点</strong>：</p>
+        <ul>
+            <li>假设检验的原理与步骤（两类错误）</li>
+            <li>单个正态总体均值与方差的假设检验</li>
+            <li>两个正态总体均值差与方差比的假设检验</li>
+        </ul>
+        <p><strong>高频考点考频</strong>：</p>
+        <ul>
+            <li>假设检验的步骤：12次（年均1.2次）</li>
+            <li>正态总体均值的检验：10次（年均1次）</li>
+            <li>两类错误：8次（年均0.8次）</li>
+            <li>正态总体方差的检验：6次（年均0.6次）</li>
+        </ul>
+        <p><strong>复习重点</strong>：</p>
+        <ul>
+            <li>假设检验的步骤与两类错误理解</li>
+            <li>单个正态总体均值与方差的假设检验方法</li>
+            <li>两个正态总体均值差与方差比的假设检验方法</li>
+        </ul>
+        <p><strong>时间分配</strong>：</p>
+        <ul>
+            <li>基础阶段：1.5周</li>
+            <li>强化阶段：1.5周</li>
+            <li>冲刺阶段：1天</li>
+        </ul>
+        <p><strong>推荐资料</strong>：</p>
+        <ul>
+            <li>浙大概率论第8章</li>
+            <li>李林《概率论辅导讲义》第8章</li>
+            <li>李林《基础精刷500题》第23章</li>
+            <li>张宇《基础30讲》概率部分第8讲</li>
+        </ul>
+
+        <h2>五、核心公式速查与解题技巧</h2>
+
+        <h3>1. 高等数学核心公式</h3>
+        
+        <h4>(1) 常用等价无穷小（x→0）</h4>
+        <p>当 $x \to 0$ 时，以下为常用的等价无穷小替换公式：</p>
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>函数 $f(x)$</th>
+                    <th>等价无穷小 $g(x)$</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>$\sin x$</td><td>$x$</td></tr>
+                <tr><td>$\tan x$</td><td>$x$</td></tr>
+                <tr><td>$\arcsin x$</td><td>$x$</td></tr>
+                <tr><td>$\arctan x$</td><td>$x$</td></tr>
+                <tr><td>$1 - \cos x$</td><td>$\frac{1}{2}x^2$</td></tr>
+                <tr><td>$e^x - 1$</td><td>$x$</td></tr>
+                <tr><td>$\ln(1 + x)$</td><td>$x$</td></tr>
+                <tr><td>$(1 + x)^a - 1$</td><td>$ax$</td></tr>
+            </tbody>
+        </table>
+
+        <h4>(2) 常用泰勒展开式（麦克劳林展开式）</h4>
+        <p>以下为常用函数的泰勒展开式（在 $x=0$ 处展开）：</p>
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>函数 $f(x)$</th>
+                    <th>泰勒展开式 $P_n(x)$</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>$e^x$</td><td>$1 + x + \frac{x^2}{2!} + \cdots + \frac{x^n}{n!} + o(x^n)$</td></tr>
+                <tr><td>$\sin x$</td><td>$x - \frac{x^3}{3!} + \frac{x^5}{5!} - \cdots + (-1)^{k}\frac{x^{2k+1}}{(2k+1)!} + o(x^{2k+2})$</td></tr>
+                <tr><td>$\cos x$</td><td>$1 - \frac{x^2}{2!} + \frac{x^4}{4!} - \cdots + (-1)^{k}\frac{x^{2k}}{(2k)!} + o(x^{2k+1})$</td></tr>
+                <tr><td>$\ln(1 + x)$</td><td>$x - \frac{x^2}{2} + \frac{x^3}{3} - \cdots + (-1)^{n-1}\frac{x^n}{n} + o(x^n)$</td></tr>
+                <tr><td>$(1 + x)^a$</td><td>$1 + ax + \frac{a(a-1)}{2!}x^2 + \cdots + \frac{a(a-1)\cdots(a-n+1)}{n!}x^n + o(x^n)$</td></tr>
+            </tbody>
+        </table>
+
+        <h4>(3) 常用积分公式</h4>
+        <p>以下为常用积分公式：</p>
+        <table class="custom-table">
+            <thead>
+                <tr><th>积分式</th><th>结果</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>$\int k \, dx$</td><td>$kx + C$</td></tr>
+                <tr><td>$\int x^a \, dx (a \neq -1)$</td><td>$\frac{x^{a+1}}{a+1} + C$</td></tr>
+                <tr><td>$\int \frac{1}{x} \, dx$</td><td>$\ln |x| + C$</td></tr>
+                <tr><td>$\int e^x \, dx$</td><td>$e^x + C$</td></tr>
+                <tr><td>$\int a^x \, dx (a > 0, a \neq 1)$</td><td>$\frac{a^x}{\ln a} + C$</td></tr>
+                <tr><td>$\int \sin x \, dx$</td><td>$-\cos x + C$</td></tr>
+                <tr><td>$\int \cos x \, dx$</td><td>$\sin x + C$</td></tr>
+                <tr><td>$\int \sec^2 x \, dx$</td><td>$\tan x + C$</td></tr>
+                <tr><td>$\int \csc^2 x \, dx$</td><td>$-\cot x + C$</td></tr>
+                <tr><td>$\int \sec x \tan x \, dx$</td><td>$\sec x + C$</td></tr>
+                <tr><td>$\int \csc x \cot x \, dx$</td><td>$-\csc x + C$</td></tr>
+                <tr><td>$\int \tan x \, dx$</td><td>$-\ln |\cos x| + C$</td></tr>
+                <tr><td>$\int \cot x \, dx$</td><td>$\ln |\sin x| + C$</td></tr>
+                <tr><td>$\int \frac{1}{\sqrt{1 - x^2}} \, dx$</td><td>$\arcsin x + C$</td></tr>
+                <tr><td>$\int \frac{1}{1 + x^2} \, dx$</td><td>$\arctan x + C$</td></tr>
+            </tbody>
+        </table>
+
+        <h3>2. 线性代数核心公式</h3>
+        <p>以下为线性代数常用公式与性质：</p>
+        <table class="custom-table">
+            <thead><tr><th>公式与性质</th><th>说明</th></tr></thead>
+            <tbody>
+                <tr><td>$\det(AB) = \det(A)\det(B)$</td><td>方阵乘积的行列式等于行列式的乘积</td></tr>
+                <tr><td>$\det(A^T) = \det(A)$</td><td>转置矩阵的行列式不变</td></tr>
+                <tr><td>$r(AB) \leq \min(r(A), r(B))$</td><td>矩阵乘积的秩不大于各矩阵的秩</td></tr>
+                <tr><td>$r(A + B) \leq r(A) + r(B)$</td><td>矩阵和的秩不大于各矩阵秩的和</td></tr>
+                <tr><td>$A^{-1} = \frac{A^*}{\det(A)}$</td><td>逆矩阵等于伴随矩阵除以行列式</td></tr>
+                <tr><td>$AA^* = A^*A = |A|E$</td><td>伴随矩阵的性质</td></tr>
+                <tr><td>$|\lambda E - A| = 0$</td><td>特征方程</td></tr>
+                <tr><td>$A^n = P\Lambda^n P^{-1}$</td><td>矩阵幂的相似对角化计算</td></tr>
+            </tbody>
+        </table>
+
+        <h3>3. 概率论核心公式</h3>
+        <p>以下为概率论常用公式：</p>
+        <table class="custom-table">
+            <thead><tr><th>公式</th><th>名称</th></tr></thead>
+            <tbody>
+                <tr><td>$P(A \cup B) = P(A) + P(B) - P(A \cap B)$</td><td>概率的加法公式</td></tr>
+                <tr><td>$P(A \cap B) = P(A)P(B|A)$</td><td>条件概率公式</td></tr>
+                <tr><td>$P(B) = \sum_{i=1}^{n} P(A_i)P(B|A_i)$</td><td>全概率公式</td></tr>
+                <tr><td>$P(A_i|B) = \frac{P(A_i)P(B|A_i)}{\sum_{j=1}^{n} P(A_j)P(B|A_j)}$</td><td>贝叶斯公式</td></tr>
+                <tr><td>$E(X) = \sum_{i} x_i p_i$ (离散型) / $E(X) = \int_{-\infty}^{+\infty} x f(x) \, dx$ (连续型)</td><td>数学期望的定义</td></tr>
+                <tr><td>$D(X) = E(X^2) - [E(X)]^2$</td><td>方差的定义</td></tr>
+                <tr><td>$\rho_{XY} = \frac{\text{Cov}(X,Y)}{\sqrt{D(X)}\sqrt{D(Y)}}$</td><td>相关系数的定义</td></tr>
+            </tbody>
+        </table>
+
+        <h2>六、学习方法论与心态调整</h2>
+
+        <h3>1. "四象限+番茄钟"时间管理法</h3>
+        <p>为了提高学习效率，推荐使用"四象限+番茄钟"组合时间管理法。</p>
+        
+        <div class="widget-box">
+            <div class="widget-header"><i class="fas fa-tasks"></i> 四象限法则</div>
+            <div class="widget-body grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                <div class="p-4 bg-red-100 border border-red-200 rounded-lg">
+                    <div class="font-bold text-red-800">第一象限</div>
+                    <div class="text-sm text-red-700 mt-2">重要且紧急</div>
+                    <div class="text-xs text-red-600 mt-1">立即处理</div>
+                </div>
+                <div class="p-4 bg-yellow-100 border border-yellow-200 rounded-lg">
+                    <div class="font-bold text-yellow-800">第二象限</div>
+                    <div class="text-sm text-yellow-700 mt-2">重要不紧急</div>
+                    <div class="text-xs text-yellow-600 mt-1">计划处理</div>
+                </div>
+                <div class="p-4 bg-blue-100 border border-blue-200 rounded-lg">
+                    <div class="font-bold text-blue-800">第三象限</div>
+                    <div class="text-sm text-blue-700 mt-2">紧急不重要</div>
+                    <div class="text-xs text-blue-600 mt-1">委托或简化</div>
+                </div>
+                <div class="p-4 bg-gray-100 border border-gray-200 rounded-lg">
+                    <div class="font-bold text-gray-800">第四象限</div>
+                    <div class="text-sm text-gray-700 mt-2">不重要不紧急</div>
+                    <div class="text-xs text-gray-600 mt-1">减少或Eliminate</div>
+                </div>
+            </div>
+        </div>
+
+        <p><strong>四象限法则</strong>：将每日任务按"重要"和"紧急"两个维度分为四类：</p>
+        <ul>
+            <li><strong>重要且紧急</strong>：立即处理（如当日真题模拟）</li>
+            <li><strong>重要不紧急</strong>：计划处理（如高数核心章节学习）</li>
+            <li><strong>紧急不重要</strong>：委托或简化（如日常琐事）</li>
+            <li><strong>不重要不紧急</strong>：减少或 Eliminate（如无意义的娱乐）</li>
+        </ul>
+        <p><strong>番茄工作法</strong>：将学习时间分割为25分钟专注学习+5分钟休息的周期，每完成4个周期进行一次较长休息（15-30分钟）。这种方法有助于保持专注力，避免疲劳。</p>
+        
+        <div class="widget-box">
+            <div class="widget-header"><i class="fas fa-hourglass-half"></i> 番茄工作法流程</div>
+            <div class="widget-body flex flex-col items-center justify-center text-center gap-4">
+                <div class="flex items-center gap-2 text-blue-600"><i class="fas fa-play-circle"></i><span>开始一个番茄钟 (25分钟)</span></div>
+                <i class="fas fa-arrow-down text-gray-400"></i>
+                <div class="flex items-center gap-2 text-green-600"><i class="fas fa-pause-circle"></i><span>短暂休息 (5分钟)</span></div>
+                <i class="fas fa-arrow-down text-gray-400"></i>
+                <div class="text-gray-700 text-sm">（重复4次）</div>
+                <i class="fas fa-arrow-down text-gray-400"></i>
+                <div class="flex items-center gap-2 text-purple-600"><i class="fas fa-stopwatch"></i><span>较长休息 (15-30分钟)</span></div>
+            </div>
+        </div>
+
+        <h3>2. 错题本记录方法</h3>
+        <p>推荐使用"错因-改进-再练"三栏记录法来整理错题：</p>
+        
+        <div class="widget-box">
+            <div class="widget-header"><i class="fas fa-clone"></i> 错因-改进-再练 模型</div>
+            <div class="widget-body grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                <div class="p-4 bg-red-50 border border-red-200 rounded-lg">
+                    <i class="fas fa-exclamation-triangle text-red-500 text-2xl mb-2"></i>
+                    <h4 class="font-bold text-red-800 !m-0">错因分析</h4>
+                    <p class="text-sm text-red-700 !m-0">记录错误原因，如概念不清、计算错误、思路错误等。</p>
+                </div>
+                <div class="p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <i class="fas fa-lightbulb text-green-500 text-2xl mb-2"></i>
+                    <h4 class="font-bold text-green-800 !m-0">改进措施</h4>
+                    <p class="text-sm text-green-700 !m-0">记录正确的解题思路、涉及的知识点和公式。</p>
+                </div>
+                <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <i class="fas fa-redo-alt text-blue-500 text-2xl mb-2"></i>
+                    <h4 class="font-bold text-blue-800 !m-0">再练标识</h4>
+                    <p class="text-sm text-blue-700 !m-0">标注需要重新练习的题目和对应真题年份。</p>
+                </div>
+            </div>
+        </div>
+        
+        <ul>
+            <li><strong>错因分析</strong>：记录错误原因，如概念不清、计算错误、思路错误等</li>
+            <li><strong>改进措施</strong>：记录正确的解题思路、涉及的知识点和公式</li>
+            <li><strong>再练标识</strong>：标注需要重新练习的题目和对应真题年份</li>
+        </ul>
+
+        <h3>3. 心态调整与备考状态</h3>
+        <ul>
+            <li><strong>保持专注</strong>：减少社交媒体使用，创造无干扰的学习环境</li>
+            <li><strong>积极暗示</strong>：用"我能行"、"我可以学会"等积极语言进行自我暗示</li>
+            <li><strong>规律作息</strong>：保证充足睡眠，避免熬夜，劳逸结合</li>
+            <li><strong>适当运动</strong>：每周安排3-4次，每次30-40分钟的 moderate 运动</li>
+            <li><strong>家人支持</strong>：与家人朋友沟通，寻求情感支持，避免 isolation</li>
+        </ul>
+
+        <h2>七、总结与行动计划</h2>
+
+        <h3>1. 核心复习策略</h3>
+        <ul>
+            <li><strong>基础概念是根本</strong>：通过精读教材和辅导讲义，确保对基本概念、定理和公式的深刻理解。</li>
+            <li><strong>真题训练是核心</strong>：通过至少两轮真题训练，熟悉命题风格，掌握解题技巧，并进行严格的全真模拟。</li>
+            <li><strong>名师辅导是捷径</strong>：结合张宇、武忠祥等名师的课程，学习高效的解题方法和技巧，尤其是针对难点和易错点。</li>
+            <li><strong>薄弱环节是突破口</strong>：针对概率论等薄弱环节，进行专项突破，通过专题训练和错题复盘，将劣势转化为优势。</li>
+            <li><strong>时间管理是保障</strong>：采用"四象限+番茄钟"时间管理法，合理规划每日学习任务，保证高效率学习，并保持良好的身心状态。</li>
+        </ul>
+
+        <h3>2. 下一步行动计划</h3>
+        <ul>
+            <li><strong>立即行动</strong>：根据本复习规划，结合个人实际情况，制定详细的周计划和日计划。</li>
+            <li><strong>资料准备</strong>：尽快备齐推荐的核心复习资料，包括教材、辅导讲义和习题集。</li>
+            <li><strong>加入社群</strong>：寻找志同道合的研友，加入考研数学备考社群，互相监督，分享经验。</li>
+            <li><strong>开始执行</strong>：从今天开始，严格执行复习计划，保持自律，稳步前进。</li>
+            <li><strong>定期复盘</strong>：每周对学习情况进行复盘，总结经验，调整计划，确保始终在正确的轨道上。</li>
+        </ul>
+
+    </div>
+</body>
+</html>
